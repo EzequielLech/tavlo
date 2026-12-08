@@ -14,9 +14,13 @@ import { useTavloStore } from '../lib/useTavloStore';
 
 interface CheckoutViewProps {
   initialProduct: ProductId;
+  initialCompanyName?: string;
 }
 
-export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) => {
+export const CheckoutView: React.FC<CheckoutViewProps> = ({
+  initialProduct,
+  initialCompanyName = '',
+}) => {
   const { recordProvisioningOrder } = useTavloStore();
 
   const [product, setProduct] = useState<ProductId>(initialProduct);
@@ -24,7 +28,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
   const [rail, setRail] = useState<PaymentRail>('usdc_instant');
   const [networkId, setNetworkId] = useState<CryptoNetworkId>('base');
 
-  const [companyName, setCompanyName] = useState('');
+  const [companyName, setCompanyName] = useState(initialCompanyName);
   const [workEmail, setWorkEmail] = useState('');
   const [country, setCountry] = useState('United States');
   const [txHash, setTxHash] = useState('');
@@ -36,6 +40,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
   useEffect(() => {
     setProduct(initialProduct);
   }, [initialProduct]);
+
+  useEffect(() => {
+    if (initialCompanyName && !companyName) {
+      setCompanyName(initialCompanyName);
+    }
+  }, [initialCompanyName, companyName]);
 
   const activeNetwork =
     CRYPTO_SETTLEMENT_NETWORKS.find((n) => n.id === networkId) ?? CRYPTO_SETTLEMENT_NETWORKS[0];

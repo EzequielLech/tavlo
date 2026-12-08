@@ -431,11 +431,30 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
             onSubmit={handleSubPortalSubmit}
             className="lg:col-span-7 bg-surface border border-ink p-6 sm:p-8 open-corner space-y-5"
           >
-            <div className="border-b border-fog pb-4">
-              <p className="font-mono text-xs text-slate">ACORD 25 compliance packet</p>
-              <p className="text-lg font-semibold text-ink mt-0.5">
-                Upload renewed insurance certificate
-              </p>
+            <div className="border-b border-fog pb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-xs text-slate">ACORD 25 compliance packet</p>
+                <p className="text-lg font-semibold text-ink mt-0.5">
+                  Upload renewed insurance certificate
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCoiGlLimit(2_000_000);
+                  setCoiGlExpiry('2027-12-15');
+                  setCoiWcExpiry('2027-12-15');
+                  setCoiAddlInsured(true);
+                  setCoiW9(true);
+                  setCoiFileName('ACORD25_Travelers_NAIC25658_AutoExtracted.pdf');
+                  setUploadBanner(
+                    'ACORD 25 OCR parser extracted Travelers NAIC #25658 ($2M GL, Statutory WC, CG 20 10/20 37). Click Submit below to unlock draw.'
+                  );
+                }}
+                className="border border-ink bg-paper px-3 py-1.5 font-mono text-xs text-ink hover:bg-fog/50"
+              >
+                Auto-parse sample ACORD 25 PDF
+              </button>
             </div>
 
             {uploadBanner && (
