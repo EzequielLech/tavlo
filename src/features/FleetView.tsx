@@ -76,7 +76,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
 
     const hasDefect = failedItems.length > 0 || defectNotes.trim().length > 0;
     const summary = hasDefect
-      ? `${failedItems.join(', ')}${defectNotes.trim() ? ` — ${defectNotes.trim()}` : ''}`
+      ? `${failedItems.join(', ')}${defectNotes.trim() ? ` â€” ${defectNotes.trim()}` : ''}`
       : '';
 
     submitDriverDvir({
@@ -167,7 +167,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-signal inline-block" />
             <span className="font-mono text-xs text-slate">
-              02 / TAVLO FLEET · DOT Pre-Trip DVIR & Engine-Hour Maintenance OS
+              02 / TAVLO FLEET Â· DOT Pre-Trip DVIR & Engine-Hour Maintenance OS
             </span>
           </div>
           <h1 className="text-3xl font-semibold tracking-[-0.02em]">
@@ -222,7 +222,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                 {inServiceCount} / {assets.length}
               </p>
               <p className="text-xs text-paper/70 mt-2">
-                {outOfServiceCount} locked out · {pmDueCount} approaching PM interval
+                {outOfServiceCount} locked out Â· {pmDueCount} approaching PM interval
               </p>
             </div>
 
@@ -243,7 +243,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
             <div className="bg-surface border border-fog p-5">
               <p className="font-mono text-xs text-slate">Open shop queue estimate</p>
               <p className="text-3xl font-semibold tabular-nums mt-2 text-ink">
-                ${totalOpenMaintUsd.toLocaleString()}
+                ${totalOpenMaintUsd.toLocaleString('en-US')}
               </p>
               <p className="text-xs text-slate mt-2">{openOrders.length} active shop work orders</p>
             </div>
@@ -303,7 +303,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                         <span className="font-semibold text-ink">{asset.name}</span>
                       </div>
                       <p className="font-mono text-[11px] text-slate mt-1">
-                        {asset.vinOrSerial} · Last DVIR: {asset.lastDvirAt ?? 'Pending today'}
+                        {asset.vinOrSerial} Â· Last DVIR: {asset.lastDvirAt ?? 'Pending today'}
                       </p>
                     </td>
                     <td className="py-4 px-4 text-xs text-ink">{asset.assignedOperator}</td>
@@ -312,17 +312,17 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                         <span className="text-slate">Tracked by hrs</span>
                       ) : (
                         <div>
-                          <div>{asset.odometerMiles.toLocaleString()} mi</div>
+                          <div>{asset.odometerMiles.toLocaleString('en-US')} mi</div>
                           <div className="text-slate">
-                            Next PM: {asset.pmDueMiles.toLocaleString()} mi
+                            Next PM: {asset.pmDueMiles.toLocaleString('en-US')} mi
                           </div>
                         </div>
                       )}
                     </td>
                     <td className="py-4 px-4 font-mono text-xs tabular-nums">
-                      <div>{asset.engineHours.toLocaleString()} hrs</div>
+                      <div>{asset.engineHours.toLocaleString('en-US')} hrs</div>
                       <div className="text-slate">
-                        Next PM: {asset.pmDueHours.toLocaleString()} hrs
+                        Next PM: {asset.pmDueHours.toLocaleString('en-US')} hrs
                       </div>
                     </td>
                     <td className="py-4 px-4 font-mono text-xs tabular-nums">
@@ -345,7 +345,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                         )}
                         {ev.status.replace(/_/g, ' ')}
                       </span>
-                      <p className="text-xs text-slate mt-1">{ev.reasons.join(' · ')}</p>
+                      <p className="text-xs text-slate mt-1">{ev.reasons.join(' Â· ')}</p>
                     </td>
                   </tr>
                 ))}
@@ -388,7 +388,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                     </div>
                     <p className="text-sm text-ink">{wo.summary}</p>
                     <p className="font-mono text-xs text-slate tabular-nums">
-                      Parts: ${wo.partsCostUsd} · Labor: ${wo.laborCostUsd} · Logged by{' '}
+                      Parts: ${wo.partsCostUsd} Â· Labor: ${wo.laborCostUsd} Â· Logged by{' '}
                       {wo.reportedBy}
                     </p>
                   </div>
@@ -452,7 +452,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
                 >
                   {assets.map((a) => (
                     <option key={a.id} value={a.id}>
-                      {a.unitCode} — {a.name}
+                      {a.unitCode} â€” {a.name}
                     </option>
                   ))}
                 </select>

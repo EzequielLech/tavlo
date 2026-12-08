@@ -40,7 +40,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
       id: 'shield',
       icon: <ShieldAlert className="w-4 h-4 text-slate" strokeWidth={1.5} />,
       liveMetricLabel: 'Uninsured pay apps currently gated',
-      liveMetricValue: `$${heldPayAppsUsd.toLocaleString()}`,
+      liveMetricValue: `$${heldPayAppsUsd.toLocaleString('en-US')}`,
       capabilities: [
         'ACORD 25 General Liability ($1M/$2M) & Workers Comp date gate',
         'Automatic Pay-App Release Hold when W-9 or Additional Insured lapses',
@@ -76,14 +76,14 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-20 pb-20">
-      {/* Asymmetric Split Hero — TAVLO Brand Book v2.0 */}
+      {/* Asymmetric Split Hero â€” TAVLO Brand Book v2.0 */}
       <section className="pt-10 md:pt-16 border-b border-fog pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-6">
             <div className="flex items-center gap-2.5">
               <span className="inline-block w-2 h-2 bg-signal" />
               <span className="font-mono text-xs text-slate">
-                Independent product company · Dedicated multi-tenant systems
+                Independent product company Â· Dedicated multi-tenant systems
               </span>
             </div>
 
@@ -121,7 +121,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                 <div>
                   <p className="font-mono text-xs text-paper/60">Live production environments</p>
                   <p className="text-lg font-medium text-paper mt-0.5">
-                    Three vertical operating systems · Interactive now
+                    Three vertical operating systems Â· Interactive now
                   </p>
                 </div>
                 <span className="bg-signal text-white font-mono text-xs px-2.5 py-1">
@@ -143,7 +143,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                           <span className="font-mono text-xs text-paper/50">0{idx + 1}</span>
                           <span className="text-sm font-semibold text-paper">{prod.name}</span>
                           <span className="font-mono text-xs text-paper/60">
-                            · ${prod.monthlyUsd}/mo
+                            Â· ${prod.monthlyUsd}/mo
                           </span>
                         </div>
                         <p className="text-xs text-paper/70 leading-relaxed">{prod.tagline}</p>
@@ -186,8 +186,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             </h2>
           </div>
           <p className="text-sm text-slate max-w-md">
-            Test both sides of every workflow right in your browser—admin dispatcher and external
-            subcontractor, driver, or patient portal—before provisioning.
+            Test both sides of every workflow right in your browserâ€”admin dispatcher and external
+            subcontractor, driver, or patient portalâ€”before provisioning.
           </p>
         </div>
 
@@ -281,7 +281,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
 
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
           <div className="bg-surface border border-fog p-5 space-y-2">
-            <p className="font-mono text-xs text-signal-deep">01 · White-glove import</p>
+            <p className="font-mono text-xs text-signal-deep">01 Â· White-glove import</p>
             <p className="text-sm font-semibold text-ink">48-hour data migration</p>
             <p className="text-xs text-slate leading-relaxed">
               Send your current subcontractor sheet, fleet roster, or consent PDFs. Your dedicated
@@ -289,7 +289,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             </p>
           </div>
           <div className="bg-surface border border-fog p-5 space-y-2">
-            <p className="font-mono text-xs text-signal-deep">02 · Dual-sided portals</p>
+            <p className="font-mono text-xs text-signal-deep">02 Â· Dual-sided portals</p>
             <p className="text-sm font-semibold text-ink">Zero external logins</p>
             <p className="text-xs text-slate leading-relaxed">
               Subcontractors upload COIs, drivers file pre-trip DVIRs, and patients sign consents
@@ -297,7 +297,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
             </p>
           </div>
           <div className="bg-surface border border-fog p-5 space-y-2">
-            <p className="font-mono text-xs text-signal-deep">03 · Audit-ready exports</p>
+            <p className="font-mono text-xs text-signal-deep">03 Â· Audit-ready exports</p>
             <p className="text-sm font-semibold text-ink">Strict tenant ownership</p>
             <p className="text-xs text-slate leading-relaxed">
               Row-level isolated PostgreSQL schema with instant CSV and print-formatted audit

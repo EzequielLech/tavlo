@@ -42,7 +42,7 @@ export function evaluateSubcontractorCompliance(
   }
   if (sub.glLimitUsd < MIN_REQUIRED_GL_LIMIT_USD) {
     hardHold = true;
-    reasons.push(`General Liability limit below $1,000,000 minimum ($${sub.glLimitUsd.toLocaleString()})`);
+    reasons.push(`General Liability limit below $1,000,000 minimum ($${sub.glLimitUsd.toLocaleString('en-US')})`);
   }
   if (glDays < 0) {
     hardHold = true;
@@ -116,8 +116,8 @@ export function evaluateFleetAssetHealth(
     pmDue = true;
     reasons.push(
       milesRemaining <= 0
-        ? `Overdue PM by ${Math.abs(milesRemaining).toLocaleString()} mi`
-        : `PM service due in ${milesRemaining.toLocaleString()} mi`
+        ? `Overdue PM by ${Math.abs(milesRemaining).toLocaleString('en-US')} mi`
+        : `PM service due in ${milesRemaining.toLocaleString('en-US')} mi`
     );
   }
   if (asset.pmDueHours > 0 && hoursRemaining <= 15) {
@@ -145,7 +145,7 @@ export function evaluateFleetAssetHealth(
 
   return {
     status: 'IN_SERVICE',
-    reasons: ['Cleared for dispatch — DOT & PM intervals within tolerance'],
+    reasons: ['Cleared for dispatch â€” DOT & PM intervals within tolerance'],
     milesRemaining,
     hoursRemaining,
     dotDaysRemaining,
@@ -172,12 +172,12 @@ export function evaluateClinicVisitReadiness(visit: IntakeVisit): {
     const balance = visit.depositRequiredUsd - visit.depositPaidUsd;
     return {
       status: 'DEPOSIT_DUE',
-      summary: `Pre-visit deposit short by $${balance.toLocaleString()}`,
+      summary: `Pre-visit deposit short by $${balance.toLocaleString('en-US')}`,
     };
   }
   return {
     status: 'READY_FOR_CHAIR',
-    summary: `Cleared for ${visit.roomLabel} · Lot ${visit.consumableLotNumber || 'assigned at chair'}`,
+    summary: `Cleared for ${visit.roomLabel} Â· Lot ${visit.consumableLotNumber || 'assigned at chair'}`,
   };
 }
 
@@ -224,13 +224,13 @@ export const PRODUCT_CATALOG: Record<
     monthlyUsd: 299,
     setupUsd: 499,
     unitLimitLabel: 'Up to 75 active subcontractors & unlimited projects',
-    roiAnchor: 'Prevents $15,000–$45,000 workers-comp back-charge penalties at annual carrier audit.',
+    roiAnchor: 'Prevents $15,000â€“$45,000 workers-comp back-charge penalties at annual carrier audit.',
   },
   fleet: {
     id: 'fleet',
     code: '02 / FLEET & HEAVY EQUIPMENT',
     name: 'TAVLO Fleet',
-    sector: 'HVAC, Landscaping, Septic & Excavation Fleets (5–35 units)',
+    sector: 'HVAC, Landscaping, Septic & Excavation Fleets (5â€“35 units)',
     tagline: 'DOT pre-trip DVIR lockouts and engine-hour maintenance in one log',
     monthlyUsd: 249,
     setupUsd: 499,
@@ -246,7 +246,7 @@ export const PRODUCT_CATALOG: Record<
     monthlyUsd: 349,
     setupUsd: 499,
     unitLimitLabel: 'Up to 10 practitioners, unlimited pre-visit clearances & packages',
-    roiAnchor: 'Eliminates $400–$1,100 unready-chair losses and tracks prepaid multi-session liability.',
+    roiAnchor: 'Eliminates $400â€“$1,100 unready-chair losses and tracks prepaid multi-session liability.',
   },
 };
 

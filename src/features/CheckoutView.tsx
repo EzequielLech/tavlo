@@ -91,12 +91,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
 
   const buildOnboardingMailto = (order: ProvisioningOrder) => {
     const subject = encodeURIComponent(
-      `[TAVLO Provisioning ${order.id}] ${ PRODUCT_CATALOG[order.product].name } — ${order.companyName}`
+      `[TAVLO Provisioning ${order.id}] ${ PRODUCT_CATALOG[order.product].name } â€” ${order.companyName}`
     );
     const body = encodeURIComponent(
       `Order ID: ${order.id}\nCompany: ${order.companyName}\nCountry: ${order.country}\nWork Email: ${order.workEmail}\nProduct: ${PRODUCT_CATALOG[order.product].name}\nBilling Cycle: ${order.cycle}\nSettlement Rail: ${
         order.rail === 'usdc_instant'
-          ? `Direct Treasury (${order.network?.toUpperCase()} · TX: ${order.txHash})`
+          ? `Direct Treasury (${order.network?.toUpperCase()} Â· TX: ${order.txHash})`
           : 'Corporate Card / ACH Commercial Invoice'
       }\nTotal USD: $${order.totalUsd}\n\nPlease reply with your current subcontractor CSV / fleet roster / consent forms for 48-hour white-glove tenant provisioning.`
     );
@@ -121,12 +121,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
           <div className="flex items-start justify-between border-b border-fog pb-5">
             <div>
               <p className="font-mono text-xs text-signal-deep">
-                Order {completedOrder.id} · Recorded {completedOrder.createdAt} UTC
+                Order {completedOrder.id} Â· Recorded {completedOrder.createdAt} UTC
               </p>
               <h2 className="text-2xl font-semibold mt-1">
                 {completedOrder.rail === 'usdc_instant'
-                  ? 'Treasury settlement logged — Tenant provisioning queued'
-                  : 'Commercial invoice issued — Ready for card / ACH settlement'}
+                  ? 'Treasury settlement logged â€” Tenant provisioning queued'
+                  : 'Commercial invoice issued â€” Ready for card / ACH settlement'}
               </h2>
             </div>
             <span className="bg-ink text-paper font-mono text-xs px-3 py-1"> TAVLO STUDIO </span>
@@ -137,7 +137,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
               <p className="font-mono text-xs text-slate">Billed organization</p>
               <p className="font-semibold text-ink">{completedOrder.companyName}</p>
               <p className="text-xs text-slate">
-                {completedOrder.workEmail} · {completedOrder.country}
+                {completedOrder.workEmail} Â· {completedOrder.country}
               </p>
             </div>
             <div className="space-y-1">
@@ -146,7 +146,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
                 {PRODUCT_CATALOG[completedOrder.product].name} ({completedOrder.cycle})
               </p>
               <p className="font-mono text-xs text-slate">
-                Total due: ${completedOrder.totalUsd.toLocaleString()} USD
+                Total due: ${completedOrder.totalUsd.toLocaleString('en-US')} USD
               </p>
             </div>
           </div>
@@ -252,7 +252,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
                     </span>
                   </div>
                   <p className="text-xs text-slate mt-1">
-                    ${meta.monthlyUsd * 10}/yr · Waives the $499 migration fee
+                    ${meta.monthlyUsd * 10}/yr Â· Waives the $499 migration fee
                   </p>
                 </button>
               </div>
@@ -329,7 +329,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
                       rail === 'usdc_instant' ? 'text-paper/75' : 'text-slate'
                     }`}
                   >
-                    Instant non-custodial treasury settlement · Immediate tenant activation
+                    Instant non-custodial treasury settlement Â· Immediate tenant activation
                   </p>
                 </button>
 
@@ -432,13 +432,13 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
                 className="w-full bg-signal text-white py-3.5 text-sm font-medium hover:bg-signal-deep transition-colors"
               >
                 {rail === 'usdc_instant'
-                  ? `Confirm $${pricing.totalDueUsd.toLocaleString()} settlement & provision tenant`
-                  : `Generate $${pricing.totalDueUsd.toLocaleString()} commercial invoice & start onboarding`}
+                  ? `Confirm $${pricing.totalDueUsd.toLocaleString('en-US')} settlement & provision tenant`
+                  : `Generate $${pricing.totalDueUsd.toLocaleString('en-US')} commercial invoice & start onboarding`}
               </button>
             </div>
           </form>
 
-          {/* Right Order Summary — Focal Open Corner */}
+          {/* Right Order Summary â€” Focal Open Corner */}
           <aside className="lg:col-span-5 bg-ink text-paper p-6 sm:p-8 open-corner-lg space-y-6">
             <div className="border-b border-white/15 pb-4">
               <p className="font-mono text-xs text-paper/60">Provisioning summary</p>
@@ -451,23 +451,23 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
                 <span className="text-paper/70">
                   {cycle === 'annual' ? 'Annual license (12 mos, 2 free)' : 'Monthly subscription'}
                 </span>
-                <span>${pricing.subscriptionUsd.toLocaleString()}</span>
+                <span>${pricing.subscriptionUsd.toLocaleString('en-US')}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-paper/70">48h white-glove data migration</span>
                 <span>
-                  {pricing.setupUsd === 0 ? 'WAIVED ($0)' : `$${pricing.setupUsd.toLocaleString()}`}
+                  {pricing.setupUsd === 0 ? 'WAIVED ($0)' : `$${pricing.setupUsd.toLocaleString('en-US')}`}
                 </span>
               </div>
               {pricing.discountUsd > 0 && (
                 <div className="flex justify-between text-signal">
                   <span>10% direct USDC/treasury discount</span>
-                  <span>-${pricing.discountUsd.toLocaleString()}</span>
+                  <span>-${pricing.discountUsd.toLocaleString('en-US')}</span>
                 </div>
               )}
               <div className="border-t border-white/15 pt-3 flex justify-between text-base font-semibold text-paper">
                 <span>Total due today</span>
-                <span>${pricing.totalDueUsd.toLocaleString()} USD</span>
+                <span>${pricing.totalDueUsd.toLocaleString('en-US')} USD</span>
               </div>
             </div>
 
@@ -476,7 +476,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({ initialProduct }) =>
               <p>1. Dedicated PostgreSQL Row-Level Security organization boundary.</p>
               <p>2. Full import of your current vendor COIs, fleet units, or clinic forms.</p>
               <p>3. Branded external links for subcontractors, drivers, or patients.</p>
-              <p>4. Direct senior engineering support — no account-manager layers.</p>
+              <p>4. Direct senior engineering support â€” no account-manager layers.</p>
             </div>
 
             <div className="text-xs text-paper/60 font-mono">

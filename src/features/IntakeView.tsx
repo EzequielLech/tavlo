@@ -189,7 +189,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-signal inline-block" />
             <span className="font-mono text-xs text-slate">
-              03 / TAVLO INTAKE · Specialty Clinic Chair-Readiness & Package Ledger
+              03 / TAVLO INTAKE Â· Specialty Clinic Chair-Readiness & Package Ledger
             </span>
           </div>
           <h1 className="text-3xl font-semibold tracking-[-0.02em]">
@@ -259,7 +259,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
             <div className="bg-surface border border-fog p-5">
               <p className="font-mono text-xs text-slate">Recognized package revenue</p>
               <p className="text-3xl font-semibold tabular-nums mt-2 text-ink">
-                ${totalRecognizedUsd.toLocaleString()}
+                ${totalRecognizedUsd.toLocaleString('en-US')}
               </p>
               <p className="text-xs text-slate mt-2">Earned across redeemed clinical sessions</p>
             </div>
@@ -267,7 +267,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
             <div className="bg-surface border border-fog p-5">
               <p className="font-mono text-xs text-slate">Deferred package liability</p>
               <p className="text-3xl font-semibold tabular-nums mt-2 text-ink">
-                ${totalDeferredUsd.toLocaleString()}
+                ${totalDeferredUsd.toLocaleString('en-US')}
               </p>
               <p className="text-xs text-slate mt-2">Unredeemed prepaid patient sessions</p>
             </div>
@@ -413,7 +413,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-sm text-ink">{pkg.patientName}</span>
                         <span className="font-mono text-xs text-slate tabular-nums">
-                          ${pkg.totalValueUsd.toLocaleString()}
+                          ${pkg.totalValueUsd.toLocaleString('en-US')}
                         </span>
                       </div>
                       <p className="text-xs text-slate">{pkg.packageTitle}</p>
@@ -426,11 +426,11 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate">Earned revenue:</span>
-                          <span>${bal.recognizedRevenueUsd.toLocaleString()}</span>
+                          <span>${bal.recognizedRevenueUsd.toLocaleString('en-US')}</span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-slate">Deferred balance:</span>
-                          <span>${bal.deferredRevenueUsd.toLocaleString()}</span>
+                          <span>${bal.deferredRevenueUsd.toLocaleString('en-US')}</span>
                         </div>
                       </div>
                     </div>
@@ -496,7 +496,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
               >
                 {visits.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.appointmentTime} — {v.patientName} ({v.procedureName})
+                    {v.appointmentTime} â€” {v.patientName} ({v.procedureName})
                   </option>
                 ))}
               </select>
@@ -504,7 +504,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
 
             <div className="space-y-2">
               <p className="text-xs font-medium text-ink">
-                Safety disclosure — check any condition that currently applies:
+                Safety disclosure â€” check any condition that currently applies:
               </p>
               {CONTRAINDICATION_OPTIONS.map((opt) => (
                 <label

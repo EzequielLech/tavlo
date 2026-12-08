@@ -143,7 +143,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-signal inline-block" />
             <span className="font-mono text-xs text-slate">
-              01 / TAVLO SHIELD · Subcontractor COI, W-9 & Pay-App Compliance OS
+              01 / TAVLO SHIELD Â· Subcontractor COI, W-9 & Pay-App Compliance OS
             </span>
           </div>
           <h1 className="text-3xl font-semibold tracking-[-0.02em]">
@@ -189,12 +189,12 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
 
       {portalMode === 'gc_console' ? (
         <>
-          {/* 4-Column Stat Strip — Focal Open Corner on Gated Dollars */}
+          {/* 4-Column Stat Strip â€” Focal Open Corner on Gated Dollars */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-ink text-paper p-5 open-corner">
               <p className="font-mono text-xs text-paper/60">Pay apps gated by hold</p>
               <p className="text-3xl font-semibold tabular-nums mt-2">
-                ${gatedDollars.toLocaleString()}
+                ${gatedDollars.toLocaleString('en-US')}
               </p>
               <p className="text-xs text-paper/70 mt-2">
                 {heldCount} subcontractor{heldCount === 1 ? '' : 's'} blocked until COI renewed
@@ -218,7 +218,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
             <div className="bg-surface border border-fog p-5">
               <p className="font-mono text-xs text-slate">Estimated audit exposure prevented</p>
               <p className="text-3xl font-semibold tabular-nums mt-2 text-ink">
-                ${Math.round(gatedDollars * 0.18 + heldCount * 7500).toLocaleString()}
+                ${Math.round(gatedDollars * 0.18 + heldCount * 7500).toLocaleString('en-US')}
               </p>
               <p className="text-xs text-slate mt-2">Carrier workers-comp back-charge avoidance</p>
             </div>
@@ -299,7 +299,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
                       <td className="py-4 px-4">
                         <p className="font-semibold text-ink">{sub.legalName}</p>
                         <p className="text-xs text-slate mt-0.5">
-                          {sub.trade} · <span className="font-mono">{sub.stateLicense}</span>
+                          {sub.trade} Â· <span className="font-mono">{sub.stateLicense}</span>
                         </p>
                         {sub.coiFileName && (
                           <p className="font-mono text-[11px] text-slate mt-1 inline-flex items-center gap-1">
@@ -363,7 +363,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
                       </td>
                       <td className="py-4 px-4 text-right font-mono text-sm font-medium tabular-nums">
                         {sub.pendingPayAppUsd > 0
-                          ? `$${sub.pendingPayAppUsd.toLocaleString()}`
+                          ? `$${sub.pendingPayAppUsd.toLocaleString('en-US')}`
                           : 'Paid / $0'}
                       </td>
                       <td className="py-4 px-4 text-right no-print space-y-1.5">
@@ -415,7 +415,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
             </h2>
             <p className="text-sm text-slate leading-relaxed">
               This is the zero-password mobile/desktop portal your subcontractors receive via
-              automated email 30, 14, and 3 days before expiry—or immediately when a pay application
+              automated email 30, 14, and 3 days before expiryâ€”or immediately when a pay application
               is locked. Submitting a compliant ACORD 25 unlocks the draw in real time.
             </p>
             <div className="bg-surface border border-fog p-5 space-y-2 text-xs text-slate">
