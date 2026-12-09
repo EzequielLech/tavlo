@@ -109,7 +109,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                 onClick={() => onNavigate('checkout', 'shield')}
                 className="border border-ink text-ink bg-surface px-6 py-3.5 text-sm font-medium hover:bg-fog/40 transition-colors"
               >
-                Provision a dedicated tenant
+                Start 14-day pilot ($0 today)
               </button>
             </div>
           </div>
@@ -256,7 +256,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onNavigate }) => {
                       onClick={() => onNavigate('checkout', card.id)}
                       className="border border-ink text-ink bg-surface py-2.5 px-3 text-xs font-medium hover:bg-fog/40 transition-colors"
                     >
-                      Deploy tenant
+                      14d pilot ($0)
                     </button>
                   </div>
                 </div>

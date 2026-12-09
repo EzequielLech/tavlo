@@ -1,14 +1,21 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Download,
+  FileSpreadsheet,
+  Link2,
   Plus,
   Printer,
+  Search,
+  Trash2,
+  Upload,
 } from 'lucide-react';
+import { INTAKE_TEMPLATE_CSV, importIntakeVisitsFromCsv } from '../lib/csvImporter';
 import { computePackageBalance, evaluateClinicVisitReadiness } from '../lib/engine';
 import { ProductId, RouteView } from '../lib/types';
-import { downloadCsvFile, useTavloStore } from '../lib/useTavloStore';
+import { downloadCsvFile, downloadTextFile, useTavloStore } from '../lib/useTavloStore';
 
 interface IntakeViewProps {
   onNavigate: (view: RouteView, product?: ProductId) => void;
@@ -25,18 +32,33 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
   const {
     visits,
     packages,
+    bulkImportIntakeVisits,
+    deleteIntakeVisit,
+    clearIntakeWorkspace,
     submitPatientClearance,
     clearContraindicationHold,
     redeemPackageSession,
     addIntakePackage,
   } = useTavloStore();
 
-  const [mode, setMode] = useState<'clinic_board' | 'patient_mobile'>('clinic_board');
+  const params = new URLSearchParams(window.location.search);
+  const lockedPatientMode = params.get('portal') === 'patient';
+  const paramVisitId = params.get('visitId') || '';
+
+  const [mode, setMode] = useState<'clinic_board' | 'patient_mobile'>(
+    lockedPatientMode ? 'patient_mobile' : 'clinic_board'
+  );
+  const [filterTab, setFilterTab] = useState<'ALL' | 'UNCLEARED' | 'READY'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showAddPkg, setShowAddPkg] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [csvReplace, setCsvReplace] = useState(false);
+  const [importBanner, setImportBanner] = useState('');
+  const [copiedVisitId, setCopiedVisitId] = useState('');
 
   // Patient Mobile Pre-Visit Clearance state
   const [selectedVisitId, setSelectedVisitId] = useState<string>(
-    visits[2]?.id ?? visits[0]?.id ?? ''
+    paramVisitId || visits[2]?.id || visits[0]?.id || ''
   );
   const [selectedFlags, setSelectedFlags] = useState<string[]>([]);
   const [payDeposit, setPayDeposit] = useState<boolean>(true);
@@ -53,10 +75,31 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
   const [pkgValue, setPkgValue] = useState(2600);
   const [pkgSessions, setPkgSessions] = useState(4);
 
+  useEffect(() => {
+    if (paramVisitId && visits.some((v) => v.id === paramVisitId)) {
+      setSelectedVisitId(paramVisitId);
+    }
+  }, [paramVisitId, visits]);
+
   const evaluations = visits.map((v) => ({
     visit: v,
     eval: evaluateClinicVisitReadiness(v),
   }));
+
+  const visibleEvaluations = evaluations.filter(({ visit, eval: ev }) => {
+    if (filterTab === 'READY' && ev.status !== 'READY_FOR_CHAIR') return false;
+    if (filterTab === 'UNCLEARED' && ev.status === 'READY_FOR_CHAIR') return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        visit.patientName.toLowerCase().includes(q) ||
+        visit.procedureName.toLowerCase().includes(q) ||
+        visit.practitionerName.toLowerCase().includes(q) ||
+        visit.consumableLotNumber.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
 
   const readyCount = evaluations.filter((e) => e.eval.status === 'READY_FOR_CHAIR').length;
   const holdCount = evaluations.filter((e) => e.eval.status !== 'READY_FOR_CHAIR').length;
@@ -68,6 +111,28 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
     (sum, p) => sum + computePackageBalance(p).recognizedRevenueUsd,
     0
   );
+
+  const handleCopyPatientLink = (visitId: string) => {
+    const link = `${window.location.origin}/intake?portal=patient&visitId=${encodeURIComponent(visitId)}`;
+    navigator.clipboard?.writeText(link);
+    setCopiedVisitId(visitId);
+    setTimeout(() => setCopiedVisitId(''), 2200);
+  };
+
+  const handleCsvUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const parsed = importIntakeVisitsFromCsv(String(reader.result || ''));
+      if (parsed.length === 0) {
+        setImportBanner('No valid schedule rows found. Download the sample CSV template.');
+        return;
+      }
+      bulkImportIntakeVisits(parsed, csvReplace);
+      setImportBanner(`Imported ${parsed.length} scheduled visits and evaluated chair readiness.`);
+      setShowImportModal(false);
+    };
+    reader.readAsText(file);
+  };
 
   const toggleFlag = (flag: string) => {
     setSelectedFlags((prev) =>
@@ -137,7 +202,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
     });
     const target = visits.find((v) => v.id === selectedVisitId);
     setPatientSavedMsg(
-      `Pre-visit clearance recorded for ${target?.patientName ?? 'patient'}. Front-desk chair status updated.`
+      `Pre-visit safety screen and consent recorded for ${target?.patientName ?? 'patient'}.`
     );
   };
 
@@ -181,6 +246,8 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
     setShowAddPkg(false);
   };
 
+  const lockedVisit = visits.find((v) => v.id === selectedVisitId);
+
   return (
     <div className="space-y-8 pb-20 pt-8">
       {/* Header */}
@@ -189,52 +256,67 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 bg-signal inline-block" />
             <span className="font-mono text-xs text-slate">
-              03 / TAVLO INTAKE Â· Specialty Clinic Chair-Readiness & Package Ledger
+              {lockedPatientMode
+                ? 'PATIENT PRE-VISIT CLEARANCE · Isolated 48-Hour Safety & Consent Link'
+                : '03 / TAVLO INTAKE · Specialty Clinic Chair-Readiness & Package Ledger'}
             </span>
           </div>
           <h1 className="text-3xl font-semibold tracking-[-0.02em]">
-            Chair clearance & prepaid treatment packages
+            {lockedPatientMode
+              ? `Pre-arrival clearance${lockedVisit ? ` — ${lockedVisit.patientName}` : ''}`
+              : 'Chair clearance & prepaid treatment packages'}
           </h1>
           <p className="text-sm text-slate max-w-2xl">
-            Built for cash-pay MedSpas, physical therapy, and cosmetic dental practices. Screens
-            red-flag contraindications, captures informed consent signatures, verifies deposits
-            before arrival, and reconciles multi-session package liability.
+            {lockedPatientMode
+              ? 'Complete your medication safety screen, sign procedure informed consent, and confirm your appointment deposit. Other patient records and clinic financials are strictly isolated.'
+              : 'Built for cash-pay MedSpas, physical therapy, and cosmetic dental practices. Screens red-flag contraindications, captures informed consent signatures, verifies deposits before arrival, and reconciles multi-session package liability.'}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 no-print">
-          <div className="inline-flex border border-ink bg-surface p-0.5">
+        {!lockedPatientMode && (
+          <div className="flex flex-wrap items-center gap-2.5 no-print">
+            <div className="inline-flex border border-ink bg-surface p-0.5">
+              <button
+                onClick={() => setMode('clinic_board')}
+                className={`px-3.5 py-2 text-xs font-medium transition-colors ${
+                  mode === 'clinic_board' ? 'bg-ink text-paper' : 'text-ink hover:bg-fog/50'
+                }`}
+              >
+                Front-desk & clinical board
+              </button>
+              <button
+                onClick={() => {
+                  setMode('patient_mobile');
+                  setPatientSavedMsg('');
+                }}
+                className={`px-3.5 py-2 text-xs font-medium transition-colors ${
+                  mode === 'patient_mobile' ? 'bg-ink text-paper' : 'text-ink hover:bg-fog/50'
+                }`}
+              >
+                Patient pre-visit link
+              </button>
+            </div>
+
             <button
-              onClick={() => setMode('clinic_board')}
-              className={`px-3.5 py-2 text-xs font-medium transition-colors ${
-                mode === 'clinic_board' ? 'bg-ink text-paper' : 'text-ink hover:bg-fog/50'
-              }`}
+              onClick={() => onNavigate('checkout', 'intake')}
+              className="bg-signal text-white px-4 py-2.5 text-xs font-medium hover:bg-signal-deep transition-colors"
             >
-              Front-desk & clinical board
-            </button>
-            <button
-              onClick={() => {
-                setMode('patient_mobile');
-                setPatientSavedMsg('');
-              }}
-              className={`px-3.5 py-2 text-xs font-medium transition-colors ${
-                mode === 'patient_mobile' ? 'bg-ink text-paper' : 'text-ink hover:bg-fog/50'
-              }`}
-            >
-              Patient pre-visit link
+              Start 14d pilot / Deploy
             </button>
           </div>
-
-          <button
-            onClick={() => onNavigate('checkout', 'intake')}
-            className="bg-signal text-white px-4 py-2.5 text-xs font-medium hover:bg-signal-deep transition-colors"
-          >
-            Deploy Intake ($349/mo)
-          </button>
-        </div>
+        )}
       </div>
 
-      {mode === 'clinic_board' ? (
+      {importBanner && (
+        <div className="bg-emerald-700/10 border border-emerald-700/30 p-3.5 text-xs text-emerald-950 flex items-center justify-between">
+          <span>{importBanner}</span>
+          <button onClick={() => setImportBanner('')} className="font-mono text-[11px] underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {mode === 'clinic_board' && !lockedPatientMode ? (
         <>
           {/* KPI Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -273,113 +355,202 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
             </div>
           </div>
 
-          {/* Export toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 no-print">
-            <p className="font-mono text-xs text-slate">
-              Today&apos;s procedure clearance & injectable lot traceability
-            </p>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                onClick={handleExportClinicCsv}
-                className="border border-fog bg-surface px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 hover:border-ink"
-              >
-                <Download className="w-3.5 h-3.5 text-slate" strokeWidth={1.5} />
-                <span>Export clearance CSV</span>
-              </button>
-              <button
-                onClick={() => window.print()}
-                className="border border-fog bg-surface px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 hover:border-ink"
-              >
-                <Printer className="w-3.5 h-3.5 text-slate" strokeWidth={1.5} />
-                <span>Print daily chart sheet</span>
-              </button>
+          {/* Search, Filter & Schedule CSV Toolbar */}
+          <div className="bg-surface border border-fog p-4 space-y-3 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[220px] max-w-md">
+                <Search
+                  className="w-3.5 h-3.5 text-slate absolute left-3 top-1/2 -translate-y-1/2"
+                  strokeWidth={1.5}
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by patient, procedure, practitioner, or lot #"
+                  className="w-full bg-paper border border-fog pl-9 pr-3 py-2 text-xs text-ink focus:outline-none focus:border-ink"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={() => setShowImportModal(true)}
+                  className="border border-ink bg-paper px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 hover:bg-fog/40"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Import schedule CSV</span>
+                </button>
+                <button
+                  onClick={handleExportClinicCsv}
+                  className="border border-fog bg-surface px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 hover:border-ink"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate" strokeWidth={1.5} />
+                  <span>Export clearance CSV</span>
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="border border-fog bg-surface px-3.5 py-2 text-xs font-medium inline-flex items-center gap-2 hover:border-ink"
+                >
+                  <Printer className="w-3.5 h-3.5 text-slate" strokeWidth={1.5} />
+                  <span>Print daily chart</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-fog">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    { id: 'ALL', label: `All appointments (${visits.length})` },
+                    { id: 'UNCLEARED', label: `Action needed (${holdCount})` },
+                    { id: 'READY', label: `Cleared for chair (${readyCount})` },
+                  ] as { id: 'ALL' | 'UNCLEARED' | 'READY'; label: string }[]
+                ).map((st) => (
+                  <button
+                    key={st.id}
+                    onClick={() => setFilterTab(st.id)}
+                    className={`px-2.5 py-1 text-[11px] font-mono border ${
+                      filterTab === st.id
+                        ? 'bg-ink text-paper border-ink'
+                        : 'bg-paper text-slate border-fog hover:border-ink'
+                    }`}
+                  >
+                    {st.label}
+                  </button>
+                ))}
+              </div>
+
+              {visits.length > 0 && (
+                <button
+                  onClick={clearIntakeWorkspace}
+                  className="font-mono text-[11px] text-slate hover:text-signal-deep underline"
+                >
+                  Clear demo schedule & start clean board
+                </button>
+              )}
             </div>
           </div>
 
           {/* Chair Readiness Table */}
-          <div className="bg-surface border border-fog overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-fog bg-paper/60 font-mono text-[11px] text-slate">
-                  <th className="py-3.5 px-4 font-normal">Time & suite</th>
-                  <th className="py-3.5 px-4 font-normal">Patient & procedure</th>
-                  <th className="py-3.5 px-4 font-normal">Practitioner & lot #</th>
-                  <th className="py-3.5 px-4 font-normal">Deposit</th>
-                  <th className="py-3.5 px-4 font-normal">Chair status</th>
-                  <th className="py-3.5 px-4 font-normal text-right no-print">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-fog text-sm">
-                {evaluations.map(({ visit, eval: ev }) => (
-                  <tr key={visit.id} className="hover:bg-paper/40 align-top">
-                    <td className="py-4 px-4 font-mono text-xs">
-                      <div className="font-medium text-ink">{visit.appointmentTime}</div>
-                      <div className="text-slate mt-0.5">{visit.roomLabel}</div>
-                    </td>
-                    <td className="py-4 px-4">
-                      <p className="font-semibold text-ink">{visit.patientName}</p>
-                      <p className="text-xs text-slate mt-0.5">{visit.procedureName}</p>
-                    </td>
-                    <td className="py-4 px-4 text-xs">
-                      <div>{visit.practitionerName}</div>
-                      <div className="font-mono text-slate mt-0.5">
-                        Lot: {visit.consumableLotNumber}
-                      </div>
-                    </td>
-                    <td className="py-4 px-4 font-mono text-xs tabular-nums">
-                      ${visit.depositPaidUsd} / ${visit.depositRequiredUsd}
-                    </td>
-                    <td className="py-4 px-4 max-w-xs">
-                      <span
-                        className={`inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border ${
-                          ev.status === 'CONTRAINDICATION_HOLD'
-                            ? 'bg-signal/10 text-signal-deep border-signal/40'
-                            : ev.status === 'READY_FOR_CHAIR'
-                            ? 'bg-emerald-700/10 text-emerald-900 border-emerald-700/30'
-                            : 'bg-amber-500/10 text-amber-900 border-amber-600/30'
-                        }`}
-                      >
-                        {ev.status === 'READY_FOR_CHAIR' ? (
-                          <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} />
-                        ) : (
-                          <AlertTriangle className="w-3 h-3" strokeWidth={1.5} />
-                        )}
-                        {ev.status.replace(/_/g, ' ')}
-                      </span>
-                      <p className="text-xs text-slate mt-1">{ev.summary}</p>
-                    </td>
-                    <td className="py-4 px-4 text-right no-print">
-                      {ev.status === 'CONTRAINDICATION_HOLD' ? (
-                        <button
-                          onClick={() =>
-                            clearContraindicationHold(
-                              visit.id,
-                              'MD reviewed medication window and adjusted fluency settings.'
-                            )
-                          }
-                          className="bg-ink text-paper px-3 py-1.5 text-xs font-medium hover:bg-ink/90"
-                        >
-                          MD review & clear
-                        </button>
-                      ) : ev.status !== 'READY_FOR_CHAIR' ? (
-                        <button
-                          onClick={() => {
-                            setSelectedVisitId(visit.id);
-                            setMode('patient_mobile');
-                          }}
-                          className="border border-ink text-ink px-3 py-1.5 text-xs font-medium hover:bg-fog/40"
-                        >
-                          Open patient link
-                        </button>
-                      ) : (
-                        <span className="font-mono text-xs text-slate">Cleared</span>
-                      )}
-                    </td>
+          {visibleEvaluations.length === 0 ? (
+            <div className="bg-surface border border-fog p-10 text-center space-y-3">
+              <p className="text-sm font-semibold text-ink">No appointments in current filter</p>
+              <p className="text-xs text-slate max-w-md mx-auto">
+                Import your daily appointment CSV to generate pre-visit SMS clearance links and audit
+                chair readiness automatically.
+              </p>
+              <button
+                onClick={() => setShowImportModal(true)}
+                className="bg-ink text-paper px-4 py-2 text-xs font-medium"
+              >
+                Import schedule CSV
+              </button>
+            </div>
+          ) : (
+            <div className="bg-surface border border-fog overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-fog bg-paper/60 font-mono text-[11px] text-slate">
+                    <th className="py-3.5 px-4 font-normal">Time & suite</th>
+                    <th className="py-3.5 px-4 font-normal">Patient & procedure</th>
+                    <th className="py-3.5 px-4 font-normal">Practitioner & lot #</th>
+                    <th className="py-3.5 px-4 font-normal">Deposit</th>
+                    <th className="py-3.5 px-4 font-normal">Chair status</th>
+                    <th className="py-3.5 px-4 font-normal text-right no-print">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-fog text-sm">
+                  {visibleEvaluations.map(({ visit, eval: ev }) => (
+                    <tr key={visit.id} className="hover:bg-paper/40 align-top">
+                      <td className="py-4 px-4 font-mono text-xs">
+                        <div className="font-medium text-ink">{visit.appointmentTime}</div>
+                        <div className="text-slate mt-0.5">{visit.roomLabel}</div>
+                      </td>
+                      <td className="py-4 px-4">
+                        <p className="font-semibold text-ink">{visit.patientName}</p>
+                        <p className="text-xs text-slate mt-0.5">{visit.procedureName}</p>
+                      </td>
+                      <td className="py-4 px-4 text-xs">
+                        <div>{visit.practitionerName}</div>
+                        <div className="font-mono text-slate mt-0.5">
+                          Lot: {visit.consumableLotNumber}
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 font-mono text-xs tabular-nums">
+                        ${visit.depositPaidUsd} / ${visit.depositRequiredUsd}
+                      </td>
+                      <td className="py-4 px-4 max-w-xs">
+                        <span
+                          className={`inline-flex items-center gap-1.5 font-mono text-[11px] px-2 py-0.5 border ${
+                            ev.status === 'CONTRAINDICATION_HOLD'
+                              ? 'bg-signal/10 text-signal-deep border-signal/40'
+                              : ev.status === 'READY_FOR_CHAIR'
+                              ? 'bg-emerald-700/10 text-emerald-900 border-emerald-700/30'
+                              : 'bg-amber-500/10 text-amber-900 border-amber-600/30'
+                          }`}
+                        >
+                          {ev.status === 'READY_FOR_CHAIR' ? (
+                            <CheckCircle2 className="w-3 h-3" strokeWidth={1.5} />
+                          ) : (
+                            <AlertTriangle className="w-3 h-3" strokeWidth={1.5} />
+                          )}
+                          {ev.status.replace(/_/g, ' ')}
+                        </span>
+                        <p className="text-xs text-slate mt-1">{ev.summary}</p>
+                      </td>
+                      <td className="py-4 px-4 text-right no-print space-y-1.5">
+                        <div>
+                          {ev.status === 'CONTRAINDICATION_HOLD' ? (
+                            <button
+                              onClick={() =>
+                                clearContraindicationHold(
+                                  visit.id,
+                                  'MD reviewed medication window and adjusted fluency settings.'
+                                )
+                              }
+                              className="bg-ink text-paper px-3 py-1.5 text-xs font-medium hover:bg-ink/90"
+                            >
+                              MD review & clear
+                            </button>
+                          ) : (
+                            <span className="font-mono text-xs text-slate">
+                              {ev.status === 'READY_FOR_CHAIR' ? 'Cleared' : 'Pending intake'}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleCopyPatientLink(visit.id)}
+                            title="Copy isolated patient pre-visit SMS link"
+                            className="font-mono text-[11px] text-ink hover:text-signal-deep inline-flex items-center gap-1 underline"
+                          >
+                            {copiedVisitId === visit.id ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-700" strokeWidth={1.5} />
+                                <span>Copied SMS link</span>
+                              </>
+                            ) : (
+                              <>
+                                <Link2 className="w-3 h-3" strokeWidth={1.5} />
+                                <span>Copy patient link</span>
+                              </>
+                            )}
+                          </button>
+                          <button
+                            onClick={() => deleteIntakeVisit(visit.id)}
+                            title="Remove appointment"
+                            className="text-slate hover:text-signal-deep p-1"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Multi-Session Treatment Package & Deferred Revenue Ledger */}
           <div className="space-y-4 pt-2">
@@ -454,12 +625,16 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
         /* Patient Mobile Pre-Visit Clearance View */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-5 space-y-4">
-            <p className="font-mono text-xs text-signal-deep">SMS / email 48h pre-visit link</p>
+            <p className="font-mono text-xs text-signal-deep">
+              {lockedPatientMode
+                ? 'Isolated patient intake session (PHI & clinic ledger hidden)'
+                : 'SMS / email 48h pre-visit link'}
+            </p>
             <h2 className="text-2xl font-semibold">Patient mobile consent & medical clearance</h2>
             <p className="text-sm text-slate leading-relaxed">
-              Sent automatically 48 hours prior to treatment. Screens procedure-specific medical
-              contraindications before the patient commutes to the clinic, captures finger/mouse
-              informed consent signature, and settles the booking deposit.
+              Sent automatically 48 hours prior to treatment (`?portal=patient`). Screens
+              procedure-specific contraindications early, captures finger/mouse informed consent
+              signature, and settles the booking deposit.
             </p>
           </div>
 
@@ -477,34 +652,43 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
             {patientSavedMsg && (
               <div className="bg-emerald-700/10 border border-emerald-700/30 p-3.5 text-xs text-emerald-950 flex items-center justify-between gap-4">
                 <span>{patientSavedMsg}</span>
-                <button
-                  type="button"
-                  onClick={() => setMode('clinic_board')}
-                  className="font-mono underline shrink-0"
-                >
-                  View chair board
-                </button>
+                {!lockedPatientMode && (
+                  <button
+                    type="button"
+                    onClick={() => setMode('clinic_board')}
+                    className="font-mono underline shrink-0"
+                  >
+                    View chair board
+                  </button>
+                )}
               </div>
             )}
 
             <div>
               <label className="block text-xs font-medium mb-1">Scheduled appointment</label>
-              <select
-                value={selectedVisitId}
-                onChange={(e) => setSelectedVisitId(e.target.value)}
-                className="w-full bg-paper border border-fog px-3 py-2.5 text-sm"
-              >
-                {visits.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.appointmentTime} â€” {v.patientName} ({v.procedureName})
-                  </option>
-                ))}
-              </select>
+              {lockedPatientMode && lockedVisit ? (
+                <div className="bg-paper border border-fog px-3 py-2.5 text-sm font-semibold">
+                  {lockedVisit.appointmentTime} — {lockedVisit.patientName} (
+                  {lockedVisit.procedureName})
+                </div>
+              ) : (
+                <select
+                  value={selectedVisitId}
+                  onChange={(e) => setSelectedVisitId(e.target.value)}
+                  className="w-full bg-paper border border-fog px-3 py-2.5 text-sm"
+                >
+                  {visits.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.appointmentTime} — {v.patientName} ({v.procedureName})
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             <div className="space-y-2">
               <p className="text-xs font-medium text-ink">
-                Safety disclosure â€” check any condition that currently applies:
+                Safety disclosure — check any condition that currently applies:
               </p>
               {CONTRAINDICATION_OPTIONS.map((opt) => (
                 <label
@@ -567,6 +751,66 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
               Sign consent & confirm chair clearance
             </button>
           </form>
+        </div>
+      )}
+
+      {/* Bulk CSV Import Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 bg-ink/60 z-50 flex items-center justify-center p-4">
+          <div className="bg-surface border border-ink max-w-lg w-full p-6 space-y-5">
+            <div className="flex items-center justify-between border-b border-fog pb-3">
+              <h3 className="text-lg font-semibold">Bulk import daily clinic schedule CSV</h3>
+              <button
+                type="button"
+                onClick={() => setShowImportModal(false)}
+                className="font-mono text-xs text-slate hover:text-ink"
+              >
+                Close
+              </button>
+            </div>
+
+            <p className="text-xs text-slate leading-relaxed">
+              Upload your daily or weekly schedule (`.csv`). TAVLO flags missing consents, unpaid
+              deposits, and medication contraindications across every treatment room immediately.
+            </p>
+
+            <div className="bg-paper border border-fog p-3.5 flex items-center justify-between">
+              <span className="font-mono text-xs text-ink">Need the column format?</span>
+              <button
+                type="button"
+                onClick={() => downloadTextFile('tavlo-intake-template.csv', INTAKE_TEMPLATE_CSV)}
+                className="font-mono text-xs text-signal-deep underline"
+              >
+                Download sample CSV template
+              </button>
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs cursor-pointer">
+              <input
+                type="checkbox"
+                checked={csvReplace}
+                onChange={(e) => setCsvReplace(e.target.checked)}
+                className="accent-ink"
+              />
+              <span>Replace current demo appointments with my uploaded CSV</span>
+            </label>
+
+            <label className="flex flex-col items-center justify-center border border-dashed border-ink bg-paper p-6 cursor-pointer hover:bg-fog/30 text-center space-y-2">
+              <Upload className="w-5 h-5 text-ink" strokeWidth={1.5} />
+              <span className="text-xs font-medium text-ink">
+                Click to select `.csv` clinic schedule
+              </span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleCsvUpload(f);
+                }}
+              />
+            </label>
+          </div>
         </div>
       )}
 

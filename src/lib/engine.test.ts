@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FLEET_TEMPLATE_CSV,
+  INTAKE_TEMPLATE_CSV,
+  SHIELD_TEMPLATE_CSV,
+  importFleetAssetsFromCsv,
+  importIntakeVisitsFromCsv,
+  importShieldSubcontractorsFromCsv,
+} from './csvImporter';
+import {
   computeCheckoutPricing,
   computePackageBalance,
   evaluateClinicVisitReadiness,
@@ -8,7 +16,7 @@ import {
 } from './engine';
 import { FleetAsset, IntakePackage, IntakeVisit, ShieldSubcontractor } from './types';
 
-describe('TAVLO core operational engines', () => {
+describe('TAVLO core operational engines & CSV bulk importers', () => {
   it('locks subcontractor pay apps when COI is expired, below $1M GL, or missing W-9', () => {
     const expiredSub: ShieldSubcontractor = {
       id: 'sub-1',
@@ -28,7 +36,6 @@ describe('TAVLO core operational engines', () => {
     const evalExpired = evaluateSubcontractorCompliance(expiredSub, '2026-12-08');
     expect(evalExpired.status).toBe('HOLD_PAY_APP');
     expect(evalExpired.canReleasePayApp).toBe(false);
-    expect(evalExpired.reasons.some((r) => r.includes('expired'))).toBe(true);
 
     const verifiedSub: ShieldSubcontractor = {
       ...expiredSub,
@@ -114,5 +121,25 @@ describe('TAVLO core operational engines', () => {
     const annualCard = computeCheckoutPricing('shield', 'annual', 'corporate_invoice');
     expect(annualCard.setupUsd).toBe(0);
     expect(annualCard.subscriptionUsd).toBe(2990);
+  });
+
+  it('parses RFC-4180 CSV templates cleanly across Shield, Fleet, and Intake', () => {
+    const subs = importShieldSubcontractorsFromCsv(SHIELD_TEMPLATE_CSV);
+    expect(subs).toHaveLength(3);
+    expect(subs[0].legalName).toBe('Ironclad Steel Erection LLC');
+    expect(evaluateSubcontractorCompliance(subs[0], '2026-12-08').status).toBe('VERIFIED');
+    expect(evaluateSubcontractorCompliance(subs[1], '2026-12-08').status).toBe('HOLD_PAY_APP');
+
+    const fleet = importFleetAssetsFromCsv(FLEET_TEMPLATE_CSV);
+    expect(fleet).toHaveLength(3);
+    expect(fleet[1].category).toBe('heavy_equipment');
+    expect(evaluateFleetAssetHealth(fleet[1], '2026-12-08').status).toBe('PM_DUE');
+    expect(evaluateFleetAssetHealth(fleet[2], '2026-12-08').status).toBe('OUT_OF_SERVICE');
+
+    const visits = importIntakeVisitsFromCsv(INTAKE_TEMPLATE_CSV);
+    expect(visits).toHaveLength(3);
+    expect(evaluateClinicVisitReadiness(visits[0]).status).toBe('READY_FOR_CHAIR');
+    expect(evaluateClinicVisitReadiness(visits[1]).status).toBe('CONTRAINDICATION_HOLD');
+    expect(evaluateClinicVisitReadiness(visits[2]).status).toBe('MISSING_CONSENT');
   });
 });

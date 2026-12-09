@@ -29,6 +29,9 @@ interface PersistedState {
 
 interface TavloStoreContextValue extends PersistedState {
   addSubcontractor: (sub: Omit<ShieldSubcontractor, 'id'>) => void;
+  bulkImportSubcontractors: (imported: ShieldSubcontractor[], replaceExisting?: boolean) => void;
+  deleteSubcontractor: (id: string) => void;
+  clearShieldWorkspace: () => void;
   submitSubcontractorCoi: (
     id: string,
     payload: {
@@ -42,6 +45,9 @@ interface TavloStoreContextValue extends PersistedState {
   ) => void;
   releaseSubPayApp: (id: string) => void;
   addFleetAsset: (asset: Omit<FleetAsset, 'id'>) => void;
+  bulkImportFleetAssets: (imported: FleetAsset[], replaceExisting?: boolean) => void;
+  deleteFleetAsset: (id: string) => void;
+  clearFleetWorkspace: () => void;
   submitDriverDvir: (payload: {
     assetId: string;
     operatorName: string;
@@ -61,6 +67,9 @@ interface TavloStoreContextValue extends PersistedState {
   ) => void;
   clearContraindicationHold: (visitId: string, practitionerNote: string) => void;
   addIntakeVisit: (visit: Omit<IntakeVisit, 'id'>) => void;
+  bulkImportIntakeVisits: (imported: IntakeVisit[], replaceExisting?: boolean) => void;
+  deleteIntakeVisit: (id: string) => void;
+  clearIntakeWorkspace: () => void;
   redeemPackageSession: (packageId: string) => void;
   addIntakePackage: (pkg: Omit<IntakePackage, 'id' | 'redeemedSessions'>) => void;
   recordProvisioningOrder: (order: Omit<ProvisioningOrder, 'id' | 'createdAt'>) => ProvisioningOrder;
@@ -115,6 +124,24 @@ export const TavloStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setState((prev) => ({ ...prev, subs: [next, ...prev.subs] }));
   };
 
+  const bulkImportSubcontractors: TavloStoreContextValue['bulkImportSubcontractors'] = (
+    imported,
+    replaceExisting = false
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      subs: replaceExisting ? imported : [...imported, ...prev.subs],
+    }));
+  };
+
+  const deleteSubcontractor = (id: string) => {
+    setState((prev) => ({ ...prev, subs: prev.subs.filter((s) => s.id !== id) }));
+  };
+
+  const clearShieldWorkspace = () => {
+    setState((prev) => ({ ...prev, subs: [], releasedPayAppIds: [] }));
+  };
+
   const submitSubcontractorCoi: TavloStoreContextValue['submitSubcontractorCoi'] = (
     id,
     payload
@@ -150,6 +177,28 @@ export const TavloStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       id: `flt-${Date.now().toString().slice(-5)}`,
     };
     setState((prev) => ({ ...prev, assets: [next, ...prev.assets] }));
+  };
+
+  const bulkImportFleetAssets: TavloStoreContextValue['bulkImportFleetAssets'] = (
+    imported,
+    replaceExisting = false
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      assets: replaceExisting ? imported : [...imported, ...prev.assets],
+    }));
+  };
+
+  const deleteFleetAsset = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      assets: prev.assets.filter((a) => a.id !== id),
+      workOrders: prev.workOrders.filter((w) => w.assetId !== id),
+    }));
+  };
+
+  const clearFleetWorkspace = () => {
+    setState((prev) => ({ ...prev, assets: [], workOrders: [] }));
   };
 
   const submitDriverDvir: TavloStoreContextValue['submitDriverDvir'] = ({
@@ -287,6 +336,24 @@ export const TavloStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setState((prev) => ({ ...prev, visits: [next, ...prev.visits] }));
   };
 
+  const bulkImportIntakeVisits: TavloStoreContextValue['bulkImportIntakeVisits'] = (
+    imported,
+    replaceExisting = false
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      visits: replaceExisting ? imported : [...imported, ...prev.visits],
+    }));
+  };
+
+  const deleteIntakeVisit = (id: string) => {
+    setState((prev) => ({ ...prev, visits: prev.visits.filter((v) => v.id !== id) }));
+  };
+
+  const clearIntakeWorkspace = () => {
+    setState((prev) => ({ ...prev, visits: [], packages: [] }));
+  };
+
   const redeemPackageSession = (packageId: string) => {
     const today = new Date().toISOString().slice(0, 10);
     setState((prev) => ({
@@ -331,14 +398,23 @@ export const TavloStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       value={{
         ...state,
         addSubcontractor,
+        bulkImportSubcontractors,
+        deleteSubcontractor,
+        clearShieldWorkspace,
         submitSubcontractorCoi,
         releaseSubPayApp,
         addFleetAsset,
+        bulkImportFleetAssets,
+        deleteFleetAsset,
+        clearFleetWorkspace,
         submitDriverDvir,
         completeWorkOrder,
         submitPatientClearance,
         clearContraindicationHold,
         addIntakeVisit,
+        bulkImportIntakeVisits,
+        deleteIntakeVisit,
+        clearIntakeWorkspace,
         redeemPackageSession,
         addIntakePackage,
         recordProvisioningOrder,
@@ -365,6 +441,18 @@ export function downloadCsvFile(filename: string, headers: string[], rows: (stri
   };
   const csv = [headers.map(escapeCell).join(','), ...rows.map((r) => r.map(escapeCell).join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function downloadTextFile(filename: string, content: string, mime = 'text/csv;charset=utf-8;') {
+  const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
