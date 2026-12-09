@@ -288,7 +288,7 @@ export const FleetView: React.FC<FleetViewProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('checkout', 'fleet')}
               className="bg-signal text-white px-4 py-2.5 text-xs font-medium hover:bg-signal-deep transition-colors"
             >
-              Start 14d pilot / Deploy
+              Deploy Fleet ($249/mo)
             </button>
           </div>
         )}

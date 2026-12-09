@@ -301,7 +301,7 @@ export const IntakeView: React.FC<IntakeViewProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('checkout', 'intake')}
               className="bg-signal text-white px-4 py-2.5 text-xs font-medium hover:bg-signal-deep transition-colors"
             >
-              Start 14d pilot / Deploy
+              Deploy Intake ($349/mo)
             </button>
           </div>
         )}

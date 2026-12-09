@@ -106,8 +106,8 @@ export interface IntakePackage {
   lastRedeemedAt?: string;
 }
 
-// 4. INTERNATIONAL CHECKOUT, PILOT ONBOARDING & PROVISIONING
-export type EngagementMode = 'pilot_14d' | 'production_tenant';
+// 4. INTERNATIONAL CHECKOUT & TENANT PROVISIONING
+export type EngagementMode = 'production_tenant' | 'paid_sprint_setup';
 export type BillingCycle = 'monthly' | 'annual';
 export type PaymentRail = 'usdc_instant' | 'corporate_invoice';
 
@@ -133,7 +133,7 @@ export interface ProvisioningOrder {
   rail: PaymentRail;
   network?: CryptoNetworkId;
   txHash?: string;
-  pilotNotes?: string;
+  deploymentNotes?: string;
   totalUsd: number;
   createdAt: string;
 }

@@ -27,7 +27,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 }) => {
   const { recordProvisioningOrder } = useTavloStore();
 
-  const [engagementMode, setEngagementMode] = useState<EngagementMode>('pilot_14d');
+  const [engagementMode, setEngagementMode] = useState<EngagementMode>('production_tenant');
   const [product, setProduct] = useState<ProductId>(initialProduct);
   const [cycle, setCycle] = useState<BillingCycle>('monthly');
   const [rail, setRail] = useState<PaymentRail>('usdc_instant');
@@ -36,7 +36,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   const [companyName, setCompanyName] = useState(initialCompanyName);
   const [workEmail, setWorkEmail] = useState('');
   const [country, setCountry] = useState('United States');
-  const [pilotNotes, setPilotNotes] = useState('');
+  const [deploymentNotes, setDeploymentNotes] = useState('');
   const [txHash, setTxHash] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
@@ -58,7 +58,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     CRYPTO_SETTLEMENT_NETWORKS.find((n) => n.id === networkId) ?? CRYPTO_SETTLEMENT_NETWORKS[0];
   const pricing = computeCheckoutPricing(product, cycle, rail);
   const meta = PRODUCT_CATALOG[product];
-  const effectiveDueToday = engagementMode === 'pilot_14d' ? 0 : pricing.totalDueUsd;
+  const sprintBaseUsd = meta.setupUsd;
+  const sprintDiscountUsd = rail === 'usdc_instant' ? Math.round(sprintBaseUsd * 0.1) : 0;
+  const effectiveDueToday =
+    engagementMode === 'paid_sprint_setup'
+      ? sprintBaseUsd - sprintDiscountUsd
+      : pricing.totalDueUsd;
 
   useEffect(() => {
     let mounted = true;
@@ -101,10 +106,12 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           contact_handle: workEmail.trim(),
           project_url: country,
           requirements:
-            engagementMode === 'pilot_14d'
-              ? `14-DAY PILOT ($0 TODAY) | Product: ${meta.name} | Notes: ${
-                  pilotNotes.trim() || 'Migrate initial 3-5 records'
-                }`
+            engagementMode === 'paid_sprint_setup'
+              ? `48H TURNKEY SETUP DEPOSIT ($${effectiveDueToday} USD) | Product: ${meta.name} | Rail: ${rail} ${
+                  rail === 'usdc_instant'
+                    ? `(${networkId.toUpperCase()} TX: ${txHash.trim() || 'pending'})`
+                    : '(Corporate Invoice)'
+                } | Notes: ${deploymentNotes.trim() || 'Full CSV/PDF migration'}`
               : `PRODUCTION TENANT ($${pricing.totalDueUsd} USD) | Cycle: ${cycle} | Rail: ${rail} ${
                   rail === 'usdc_instant'
                     ? `(${networkId.toUpperCase()} TX: ${txHash.trim() || 'pending'})`
@@ -129,26 +136,25 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       product,
       cycle,
       rail,
-      network:
-        engagementMode === 'production_tenant' && rail === 'usdc_instant' ? networkId : undefined,
-      txHash:
-        engagementMode === 'production_tenant' && rail === 'usdc_instant'
-          ? txHash.trim() || 'PENDING-VERIFICATION'
-          : undefined,
-      pilotNotes: pilotNotes.trim() || undefined,
+      network: rail === 'usdc_instant' ? networkId : undefined,
+      txHash: rail === 'usdc_instant' ? txHash.trim() || 'PENDING-VERIFICATION' : undefined,
+      deploymentNotes: deploymentNotes.trim() || undefined,
       totalUsd: effectiveDueToday,
     });
 
     setSubmitting(false);
     setCompletedOrder(created);
 
-    if (engagementMode === 'production_tenant' && rail === 'corporate_invoice' && polarUrl) {
+    if (rail === 'corporate_invoice' && polarUrl) {
       window.open(polarUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
   const buildOnboardingMailto = (order: ProvisioningOrder) => {
-    const modeTag = order.engagementMode === 'pilot_14d' ? '14-Day Pilot' : 'Tenant Provisioning';
+    const modeTag =
+      order.engagementMode === 'paid_sprint_setup'
+        ? '48h Turnkey Setup'
+        : 'Tenant Provisioning';
     const subject = encodeURIComponent(
       `[TAVLO ${modeTag} ${order.backendOrderId || order.id}] ${
         PRODUCT_CATALOG[order.product].name
@@ -160,10 +166,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       }\nWork Email: ${order.workEmail}\nSystem: ${
         PRODUCT_CATALOG[order.product].name
       }\nEngagement: ${
-        order.engagementMode === 'pilot_14d'
-          ? '14-Day Free Pilot ($0 today — migrating initial 3-5 records)'
+        order.engagementMode === 'paid_sprint_setup'
+          ? `48h Turnkey Setup & Migration ($${order.totalUsd} USD)`
           : `Full Production Tenant (${order.cycle} · $${order.totalUsd} USD)`
-      }${order.pilotNotes ? `\nMigration Notes: ${order.pilotNotes}` : ''}${
+      }${order.deploymentNotes ? `\nMigration Notes: ${order.deploymentNotes}` : ''}${
         order.txHash ? `\nTransaction Hash (${order.network?.toUpperCase()}): ${order.txHash}` : ''
       }\n\nAttach your current CSV / sample PDFs to this reply for 24-48h white-glove tenant setup.`
     );
@@ -173,9 +179,9 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
   return (
     <div className="py-10 pb-24 space-y-10">
       <div className="border-b border-fog pb-6 space-y-2">
-        <p className="font-mono text-xs text-slate">Pilot sandbox & dedicated tenant provisioning</p>
+        <p className="font-mono text-xs text-slate">Dedicated tenant licensing & 48h deployment</p>
         <h1 className="text-3xl font-semibold tracking-[-0.02em]">
-          Start a 14-day pilot or deploy a full production tenant
+          Deploy your dedicated TAVLO production tenant
         </h1>
         <p className="text-sm text-slate max-w-2xl">
           Every TAVLO workspace runs inside an isolated PostgreSQL Row-Level Security boundary and
@@ -195,9 +201,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </span>
               </div>
               <h2 className="text-2xl font-semibold mt-1">
-                {completedOrder.engagementMode === 'pilot_14d'
-                  ? '14-day pilot sandbox queued — Zero payment due today'
-                  : completedOrder.rail === 'usdc_instant'
+                {completedOrder.rail === 'usdc_instant'
                   ? 'Treasury settlement logged — Tenant provisioning queued'
                   : 'Commercial invoice issued — Ready for card / ACH settlement'}
               </h2>
@@ -219,8 +223,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <p className="font-mono text-xs text-slate">Selected configuration</p>
               <p className="font-semibold text-ink">
                 {PRODUCT_CATALOG[completedOrder.product].name} ·{' '}
-                {completedOrder.engagementMode === 'pilot_14d'
-                  ? '14-Day Pilot'
+                {completedOrder.engagementMode === 'paid_sprint_setup'
+                  ? '48h Turnkey Setup'
                   : completedOrder.cycle}
               </p>
               <p className="font-mono text-xs text-slate">
@@ -263,39 +267,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left Configuration Form */}
           <form onSubmit={handleSubmitOrder} className="lg:col-span-7 space-y-6">
-            {/* Step 0: Pilot vs Full Production Tenant */}
+            {/* Step 0: Production Tenant vs 48h Turnkey Setup Deposit */}
             <div className="bg-surface border border-fog p-6 space-y-4">
-              <p className="font-mono text-xs text-slate">01 / Choose onboarding path</p>
+              <p className="font-mono text-xs text-slate">01 / Choose deployment license</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setEngagementMode('pilot_14d')}
-                  className={`p-4 text-left border transition-colors ${
-                    engagementMode === 'pilot_14d'
-                      ? 'border-ink bg-ink text-paper'
-                      : 'border-fog bg-paper text-ink hover:border-ink'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold">14-day guided pilot</span>
-                    <span
-                      className={`font-mono text-[11px] ${
-                        engagementMode === 'pilot_14d' ? 'text-signal' : 'text-signal-deep'
-                      }`}
-                    >
-                      $0 today
-                    </span>
-                  </div>
-                  <p
-                    className={`text-xs mt-1 ${
-                      engagementMode === 'pilot_14d' ? 'text-paper/75' : 'text-slate'
-                    }`}
-                  >
-                    We load 3–5 of your real subs, fleet units, or clinic protocols in 24h. No card
-                    required.
-                  </p>
-                </button>
-
                 <button
                   type="button"
                   onClick={() => setEngagementMode('production_tenant')}
@@ -309,10 +284,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     <span className="text-sm font-semibold">Full production tenant</span>
                     <span
                       className={`font-mono text-[11px] ${
-                        engagementMode === 'production_tenant' ? 'text-signal' : 'text-slate'
+                        engagementMode === 'production_tenant' ? 'text-signal' : 'text-signal-deep'
                       }`}
                     >
-                      48h full migration
+                      Monthly / Annual
                     </span>
                   </div>
                   <p
@@ -320,7 +295,36 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                       engagementMode === 'production_tenant' ? 'text-paper/75' : 'text-slate'
                     }`}
                   >
-                    Complete roster import, custom subdomain, and active external portals.
+                    Immediate production launch with full roster import, custom subdomain, and live
+                    portals.
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEngagementMode('paid_sprint_setup')}
+                  className={`p-4 text-left border transition-colors ${
+                    engagementMode === 'paid_sprint_setup'
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-fog bg-paper text-ink hover:border-ink'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-semibold">48h turnkey setup</span>
+                    <span
+                      className={`font-mono text-[11px] ${
+                        engagementMode === 'paid_sprint_setup' ? 'text-signal' : 'text-slate'
+                      }`}
+                    >
+                      ${meta.setupUsd} flat kickoff
+                    </span>
+                  </div>
+                  <p
+                    className={`text-xs mt-1 ${
+                      engagementMode === 'paid_sprint_setup' ? 'text-paper/75' : 'text-slate'
+                    }`}
+                  >
+                    Dedicated 48h engineering setup & CSV/PDF migration before monthly billing begins.
                   </p>
                 </button>
               </div>
@@ -350,7 +354,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                           active ? 'text-paper/75' : 'text-slate'
                         }`}
                       >
-                        ${p.monthlyUsd}/mo after pilot
+                        ${p.monthlyUsd}/mo · ${p.setupUsd} setup
                       </p>
                     </button>
                   );
@@ -406,72 +410,64 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     Current tracking method / roster size
                   </label>
                   <input
-                    value={pilotNotes}
-                    onChange={(e) => setPilotNotes(e.target.value)}
+                    value={deploymentNotes}
+                    onChange={(e) => setDeploymentNotes(e.target.value)}
                     placeholder="e.g., 35 subcontractors in Excel / Procore"
                     className="w-full bg-paper border border-fog px-3.5 py-2.5 text-sm"
                   />
                 </div>
               </div>
-
-              {engagementMode === 'pilot_14d' && (
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-signal text-white py-3.5 text-sm font-medium hover:bg-signal-deep transition-colors disabled:opacity-60 mt-2"
-                >
-                  {submitting
-                    ? 'Registering pilot workspace...'
-                    : `Request 14-day ${meta.name} pilot ($0 today)`}
-                </button>
-              )}
             </div>
 
             {/* Production Billing Cadence & Settlement Rail */}
             {engagementMode === 'production_tenant' && (
-              <>
-                <div className="bg-surface border border-fog p-6 space-y-4">
-                  <p className="font-mono text-xs text-slate">04 / Commitment & setup waiver</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setCycle('monthly')}
-                      className={`p-4 text-left border ${
-                        cycle === 'monthly'
-                          ? 'border-ink bg-paper'
-                          : 'border-fog bg-surface hover:border-ink'
-                      }`}
-                    >
-                      <p className="text-sm font-semibold">Monthly subscription</p>
-                      <p className="text-xs text-slate mt-1">
-                        ${meta.monthlyUsd}/mo + ${meta.setupUsd} one-time 48h white-glove migration
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCycle('annual')}
-                      className={`p-4 text-left border ${
-                        cycle === 'annual'
-                          ? 'border-ink bg-paper'
-                          : 'border-fog bg-surface hover:border-ink'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold">Annual license</p>
-                        <span className="font-mono text-[11px] text-signal-deep">
-                          2 months free + $0 setup
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate mt-1">
-                        ${(meta.monthlyUsd * 10).toLocaleString('en-US')}/yr · Waives the $499
-                        migration fee
-                      </p>
-                    </button>
-                  </div>
+              <div className="bg-surface border border-fog p-6 space-y-4">
+                <p className="font-mono text-xs text-slate">04 / Commitment & setup waiver</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setCycle('monthly')}
+                    className={`p-4 text-left border ${
+                      cycle === 'monthly'
+                        ? 'border-ink bg-paper'
+                        : 'border-fog bg-surface hover:border-ink'
+                    }`}
+                  >
+                    <p className="text-sm font-semibold">Monthly subscription</p>
+                    <p className="text-xs text-slate mt-1">
+                      ${meta.monthlyUsd}/mo + ${meta.setupUsd} one-time 48h white-glove migration
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCycle('annual')}
+                    className={`p-4 text-left border ${
+                      cycle === 'annual'
+                        ? 'border-ink bg-paper'
+                        : 'border-fog bg-surface hover:border-ink'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="text-sm font-semibold">Annual license</p>
+                      <span className="font-mono text-[11px] text-signal-deep">
+                        Save 17% + setup waived
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate mt-1">
+                      ${(meta.monthlyUsd * 10).toLocaleString('en-US')}/yr · Waives the $499
+                      migration fee
+                    </p>
+                  </button>
                 </div>
+              </div>
+            )}
 
-                <div className="bg-surface border border-fog p-6 space-y-5">
-                  <p className="font-mono text-xs text-slate">05 / International settlement rail</p>
+            <div className="bg-surface border border-fog p-6 space-y-5">
+              <p className="font-mono text-xs text-slate">
+                {engagementMode === 'production_tenant'
+                  ? '05 / International settlement rail'
+                  : '04 / International settlement rail'}
+              </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
                       type="button"
@@ -606,12 +602,10 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                     {submitting
                       ? 'Recording tenant order...'
                       : rail === 'usdc_instant'
-                      ? `Confirm $${pricing.totalDueUsd.toLocaleString('en-US')} settlement & provision tenant`
-                      : `Generate $${pricing.totalDueUsd.toLocaleString('en-US')} commercial invoice & start onboarding`}
+                      ? `Confirm $${effectiveDueToday.toLocaleString('en-US')} settlement & provision tenant`
+                      : `Generate $${effectiveDueToday.toLocaleString('en-US')} commercial invoice & start onboarding`}
                   </button>
                 </div>
-              </>
-            )}
           </form>
 
           {/* Right Order Summary — Focal Open Corner */}
@@ -622,30 +616,32 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <p className="text-xs text-paper/70 mt-1">{meta.tagline}</p>
             </div>
 
-            {engagementMode === 'pilot_14d' ? (
+            {engagementMode === 'paid_sprint_setup' ? (
               <div className="space-y-3 font-mono text-xs tabular-nums">
                 <div className="flex justify-between">
-                  <span className="text-paper/70">14-day private pilot sandbox</span>
-                  <span>$0</span>
+                  <span className="text-paper/70">48h white-glove data migration & setup</span>
+                  <span>${sprintBaseUsd.toLocaleString('en-US')}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-paper/70">Sample migration (3–5 records in 24h)</span>
-                  <span className="text-signal">INCLUDED ($0)</span>
+                  <span className="text-paper/70">Monthly license (starts after go-live)</span>
+                  <span>${meta.monthlyUsd}/mo</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-paper/70">Post-pilot flat subscription</span>
-                  <span>${meta.monthlyUsd}/mo (optional)</span>
-                </div>
+                {sprintDiscountUsd > 0 && (
+                  <div className="flex justify-between text-signal">
+                    <span>10% direct USDC/treasury discount</span>
+                    <span>-${sprintDiscountUsd.toLocaleString('en-US')}</span>
+                  </div>
+                )}
                 <div className="border-t border-white/15 pt-3 flex justify-between text-base font-semibold text-paper">
                   <span>Total due today</span>
-                  <span>$0 USD</span>
+                  <span>${effectiveDueToday.toLocaleString('en-US')} USD</span>
                 </div>
               </div>
             ) : (
               <div className="space-y-3 font-mono text-xs tabular-nums">
                 <div className="flex justify-between">
                   <span className="text-paper/70">
-                    {cycle === 'annual' ? 'Annual license (12 mos, 2 free)' : 'Monthly subscription'}
+                    {cycle === 'annual' ? 'Annual license (12 mos)' : 'Monthly subscription'}
                   </span>
                   <span>${pricing.subscriptionUsd.toLocaleString('en-US')}</span>
                 </div>
@@ -653,7 +649,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                   <span className="text-paper/70">48h white-glove data migration</span>
                   <span>
                     {pricing.setupUsd === 0
-                      ? 'WAIVED ($0)'
+                      ? 'WAIVED (Annual)'
                       : `$${pricing.setupUsd.toLocaleString('en-US')}`}
                   </span>
                 </div>
@@ -665,7 +661,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 )}
                 <div className="border-t border-white/15 pt-3 flex justify-between text-base font-semibold text-paper">
                   <span>Total due today</span>
-                  <span>${pricing.totalDueUsd.toLocaleString('en-US')} USD</span>
+                  <span>${effectiveDueToday.toLocaleString('en-US')} USD</span>
                 </div>
               </div>
             )}

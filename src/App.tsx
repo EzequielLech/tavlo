@@ -144,7 +144,7 @@ const TavloShell: React.FC = () => {
                   }
                   className="bg-ink text-paper px-4 py-2 text-xs font-medium hover:bg-ink/90 transition-colors"
                 >
-                  Start 14d pilot
+                  Deploy tenant
                 </button>
               </div>
             </>
@@ -184,7 +184,7 @@ const TavloShell: React.FC = () => {
               <span className="font-mono text-paper/70">Prepared preview:</span>
               <span className="font-semibold text-paper">{prospectName}</span>
               <span className="hidden sm:inline text-paper/65">
-                · Upload your own CSV inside or request a free 14-day pilot migration
+                · Upload your own CSV inside or provision your dedicated tenant in 48h
               </span>
             </div>
             <div className="flex items-center gap-3">
@@ -199,7 +199,7 @@ const TavloShell: React.FC = () => {
                 }
                 className="bg-signal text-white px-3 py-1 text-xs font-medium hover:bg-signal-deep transition-colors"
               >
-                Start {prospectName} 14d pilot ($0)
+                Provision {prospectName} tenant
               </button>
               <button
                 onClick={() => {

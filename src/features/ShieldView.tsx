@@ -260,7 +260,7 @@ export const ShieldView: React.FC<ShieldViewProps> = ({ onNavigate }) => {
               onClick={() => onNavigate('checkout', 'shield')}
               className="bg-signal text-white px-4 py-2.5 text-xs font-medium hover:bg-signal-deep transition-colors"
             >
-              Start 14d pilot / Deploy
+              Deploy Shield ($299/mo)
             </button>
           </div>
         )}
