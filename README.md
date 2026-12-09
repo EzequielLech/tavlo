@@ -22,3 +22,9 @@
 npm test
 npm run build
 ```
+
+## Official Channels
+
+- **Platform:** https://tavlo-studio.vercel.app
+- **Instagram:** https://www.instagram.com/tavlohq/ (`@tavlohq`)
+- **Contact:** `ezequiellich44@gmail.com`

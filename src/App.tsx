@@ -230,6 +230,14 @@ const TavloShell: React.FC = () => {
             <button onClick={() => navigate('checkout')} className="hover:text-ink">
               /checkout
             </button>
+            <a
+              href="https://www.instagram.com/tavlohq/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-ink"
+            >
+              @tavlohq
+            </a>
             <a href="mailto:ezequiellich44@gmail.com" className="text-ink underline">
               ezequiellich44@gmail.com
             </a>
