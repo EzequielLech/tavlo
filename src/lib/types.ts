@@ -133,6 +133,7 @@ export interface ProvisioningOrder {
   rail: PaymentRail;
   network?: CryptoNetworkId;
   txHash?: string;
+  cardCheckoutUrl?: string;
   deploymentNotes?: string;
   totalUsd: number;
   createdAt: string;

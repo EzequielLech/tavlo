@@ -15,6 +15,8 @@ import { useTavloStore } from '../lib/useTavloStore';
 
 const BACKEND_INTAKE_ENDPOINT =
   'https://chainguard-studio-production.up.railway.app/api/v1/paygate/b2b-order';
+const CARD_CHECKOUT_ENDPOINT =
+  'https://chainguard-studio-production.up.railway.app/api/v1/tavlo/card-checkout';
 
 interface CheckoutViewProps {
   initialProduct: ProductId;
@@ -94,6 +96,32 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
 
     const polarUrl = import.meta.env.VITE_POLAR_CHECKOUT_URL as string | undefined;
     let backendOrderId: string | undefined;
+    let liveCardUrl: string | undefined = polarUrl;
+
+    if (rail === 'corporate_invoice' && !liveCardUrl) {
+      try {
+        const cardResp = await fetch(CARD_CHECKOUT_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            company_name: companyName.trim(),
+            work_email: workEmail.trim(),
+            product,
+            amount_usd: effectiveDueToday,
+            billing_cycle: cycle,
+            engagement_mode: engagementMode,
+          }),
+        });
+        if (cardResp.ok) {
+          const cardData = (await cardResp.json()) as { ok?: boolean; purchase_url?: string };
+          if (cardData.ok && cardData.purchase_url) {
+            liveCardUrl = cardData.purchase_url;
+          }
+        }
+      } catch {
+        // Fallback to manual invoice confirmation below
+      }
+    }
 
     // Persist lead / provisioning request directly to live backend SQLite ledger + owner Telegram alert
     try {
@@ -162,6 +190,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       rail,
       network: rail === 'usdc_instant' ? networkId : undefined,
       txHash: rail === 'usdc_instant' ? txHash.trim() || 'PENDING-VERIFICATION' : undefined,
+      cardCheckoutUrl: liveCardUrl,
       deploymentNotes: deploymentNotes.trim() || undefined,
       totalUsd: effectiveDueToday,
     });
@@ -169,8 +198,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
     setSubmitting(false);
     setCompletedOrder(created);
 
-    if (rail === 'corporate_invoice' && polarUrl) {
-      window.open(polarUrl, '_blank', 'noopener,noreferrer');
+    if (rail === 'corporate_invoice' && liveCardUrl) {
+      window.open(liveCardUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -265,6 +294,16 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1 no-print">
+            {completedOrder.cardCheckoutUrl && (
+              <a
+                href={completedOrder.cardCheckoutUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-ink text-paper px-5 py-3 text-xs font-medium inline-flex items-center gap-2 hover:bg-ink/90"
+              >
+                <span>Pay ${completedOrder.totalUsd.toLocaleString('en-US')} by Card / Apple Pay →</span>
+              </a>
+            )}
             <a
               href={buildOnboardingMailto(completedOrder)}
               className="bg-signal text-white px-5 py-3 text-xs font-medium inline-flex items-center gap-2 hover:bg-signal-deep"
