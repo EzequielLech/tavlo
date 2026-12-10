@@ -8,7 +8,7 @@ create table if not exists public.organizations (
   slug text unique not null,
   name text not null,
   vertical text not null check (vertical in ('shield', 'fleet', 'intake')),
-  plan_status text not null default 'trial' check (plan_status in ('trial', 'active', 'past_due')),
+  plan_status text not null default 'active' check (plan_status in ('active', 'past_due')),
   billing_rail text default 'usdc',
   created_at timestamptz not null default now()
 );
@@ -118,8 +118,26 @@ as $$
   select org_id from public.organization_members where user_id = auth.uid();
 $$;
 
-create policy org_isolation_organizations on public.organizations
-  for all using (id in (select public.user_org_ids()));
+create or replace function public.user_owner_org_ids()
+returns setof uuid
+language sql
+security definer
+stable
+as $$
+  select org_id from public.organization_members where user_id = auth.uid() and role = 'owner';
+$$;
+
+-- Hardened tenant root: members can read their org, never delete it or tamper with billing plan_status.
+revoke insert, update, delete on public.organizations from anon, authenticated;
+grant select on public.organizations to authenticated;
+grant update (name) on public.organizations to authenticated;
+
+create policy org_select_organizations on public.organizations
+  for select using (id in (select public.user_org_ids()));
+
+create policy org_owner_update_name on public.organizations
+  for update using (id in (select public.user_owner_org_ids()))
+  with check (id in (select public.user_owner_org_ids()));
 
 create policy org_isolation_members on public.organization_members
   for select using (org_id in (select public.user_org_ids()));
