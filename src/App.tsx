@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { MessageSquare, RotateCcw } from 'lucide-react';
+import { MessageDeskModal } from './components/MessageDeskModal';
 import { TavloLogo } from './components/TavloMark';
 import { CheckoutView } from './features/CheckoutView';
 import { FleetView } from './features/FleetView';
@@ -43,6 +44,7 @@ const TavloShell: React.FC = () => {
   const [checkoutProduct, setCheckoutProduct] = useState<ProductId>(initial.product);
   const [prospectName, setProspectName] = useState<string>(initial.prospectName);
   const [isIsolatedPortal, setIsIsolatedPortal] = useState<boolean>(initial.isIsolatedPortal);
+  const [messageDeskOpen, setMessageDeskOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const onPop = () => {
@@ -133,6 +135,14 @@ const TavloShell: React.FC = () => {
                     <span className="hidden sm:inline">Restore sample</span>
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setMessageDeskOpen(true)}
+                  className="border border-ink bg-surface text-ink px-3 py-2 text-xs font-medium hover:bg-fog/40 transition-colors inline-flex items-center gap-1.5"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">Message desk</span>
+                </button>
                 <button
                   onClick={() =>
                     navigate(
@@ -264,6 +274,13 @@ const TavloShell: React.FC = () => {
               >
                 @tavlohq
               </a>
+              <button
+                type="button"
+                onClick={() => setMessageDeskOpen(true)}
+                className="text-ink underline hover:text-signal-deep"
+              >
+                Message desk
+              </button>
               <a href="mailto:ezequiellich44@gmail.com" className="text-ink underline">
                 ezequiellich44@gmail.com
               </a>
@@ -271,6 +288,15 @@ const TavloShell: React.FC = () => {
           </div>
         </footer>
       )}
+
+      <MessageDeskModal
+        open={messageDeskOpen}
+        onClose={() => setMessageDeskOpen(false)}
+        defaultProduct={
+          view === 'fleet' || view === 'intake' || view === 'shield' ? view : checkoutProduct
+        }
+        defaultCompanyName={prospectName}
+      />
     </div>
   );
 };

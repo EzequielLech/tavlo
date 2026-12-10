@@ -127,6 +127,30 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
       // Fallback cleanly to local + email confirmation if offline
     }
 
+    // Mirror checkout order directly into private TAVLO Inbox so it is read and replied via email
+    try {
+      await fetch('/api/message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'checkout',
+          companyName: companyName.trim(),
+          workEmail: workEmail.trim(),
+          product,
+          country,
+          engagementMode,
+          totalUsd: effectiveDueToday,
+          backendOrderId,
+          txHash: rail === 'usdc_instant' ? txHash.trim() || 'pending' : undefined,
+          message: `Cycle: ${cycle} | Rail: ${rail} | Notes: ${
+            deploymentNotes.trim() || 'Full CSV/PDF migration'
+          }`,
+        }),
+      });
+    } catch {
+      // Non-blocking fallback
+    }
+
     const created = recordProvisioningOrder({
       backendOrderId,
       engagementMode,
