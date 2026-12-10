@@ -698,6 +698,31 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
               <p>4. Direct senior engineering support — no account-manager layers.</p>
             </div>
 
+            <div className="border border-signal/60 bg-white/[0.03] p-4 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-signal uppercase">
+                  For Agencies & Developers
+                </span>
+                <span className="font-mono text-xs font-semibold text-paper">$99 One-Time</span>
+              </div>
+              <p className="font-semibold text-paper">
+                Commercial White-Label Multi-Tenant Resale License
+              </p>
+              <p className="text-paper/75 leading-relaxed">
+                Rebrand and deploy Shield, Fleet, and Intake (with PostgreSQL RLS migrations & CSV
+                engine) for unlimited commercial client projects. Instant on-chain license key via
+                MetaMask, Phantom, or QR.
+              </p>
+              <a
+                href="https://chainguard-studio-production.up.railway.app/paygate/pay?merchant=0x4Ed4D0750453C027FA8398067d5af980Bcc9B6eD&amount=99&network=base&title=TAVLO+v2.3+Commercial+White-Label+Agency+License&issue_pass=1&billing_days=3650"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block text-center bg-signal text-white py-2.5 px-3 font-medium hover:bg-signal-deep transition-colors"
+              >
+                Buy White-Label Agency License ($99 Instant Unlock) →
+              </a>
+            </div>
+
             <div className="text-xs text-paper/60 font-mono">
               Direct engineering desk: ezequiellich44@gmail.com
             </div>

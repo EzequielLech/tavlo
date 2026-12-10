@@ -3,7 +3,8 @@
 **Build what matters.** TAVLO engineers focused, multi-tenant systems of record for physical operations where a single expired insurance certificate, missed brake defect, or unscreened clinical contraindication costs thousands in a single afternoon.
 
 - **Live Production Platform:** [https://tavlo-studio.vercel.app](https://tavlo-studio.vercel.app)
-- **Direct Tenant Provisioning & 48h Setup:** [https://tavlo-studio.vercel.app/checkout](https://tavlo-studio.vercel.app/checkout)
+- **Direct Tenant Provisioning & 48h Setup ($249–$349/mo):** [https://tavlo-studio.vercel.app/checkout](https://tavlo-studio.vercel.app/checkout)
+- **Commercial White-Label Agency Resale License ($99 One-Time · Instant 1-Click Wallet Unlock):** [Unlock Unlimited Client Resale Rights ($99) →](https://chainguard-studio-production.up.railway.app/paygate/pay?merchant=0x4Ed4D0750453C027FA8398067d5af980Bcc9B6eD&amount=99&network=base&title=TAVLO+v2.3+Commercial+White-Label+Agency+License&issue_pass=1&billing_days=3650)
 - **Instagram:** [@tavlohq](https://www.instagram.com/tavlohq/)
 
 ---
